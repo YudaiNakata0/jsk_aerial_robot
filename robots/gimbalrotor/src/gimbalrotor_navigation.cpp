@@ -26,6 +26,10 @@ void GimbalrotorNavigator::initialize(ros::NodeHandle nh, ros::NodeHandle nhp,
   final_target_baselink_rpy_sub_ =
       nh_.subscribe("final_target_baselink_rpy", 1, &GimbalrotorNavigator::targetBaselinkRPYCallback, this);
   simple_navi_sub_ = nh_.subscribe("simple_nav", 1, &GimbalrotorNavigator::simpleNaviCallback, this);
+  // relative rotation command expressed in the body (baselink) frame
+  body_rot_delta_sub_ = nh_.subscribe("body_rot_delta", 1, &GimbalrotorNavigator::bodyRotDeltaCallback, this);
+  body_rot_delta_quat_sub_ =
+      nh_.subscribe("body_rot_delta_quat", 1, &GimbalrotorNavigator::bodyRotDeltaQuatCallback, this);
   prev_rotation_stamp_ = ros::Time::now().toSec();
 }
 
@@ -65,6 +69,65 @@ void GimbalrotorNavigator::targetBaselinkRPYCallback(const geometry_msgs::Vector
 {
   final_target_baselink_rot_.setRPY(msg->vector.x, msg->vector.y, msg->vector.z);
   target_omega_.setValue(0, 0, 0);  // for sure to reset the target angular velocity
+}
+
+void GimbalrotorNavigator::bodyRotDeltaCallback(const geometry_msgs::Vector3StampedConstPtr& msg)
+{
+  // rotation vector (axis * angle) in the body frame: x->roll axis, y->pitch axis, z->yaw axis
+  tf::Vector3 v;
+  tf::vector3MsgToTF(msg->vector, v);
+  double angle = v.length();
+  if (angle < 1e-6)
+    return;
+  applyBodyRotDelta(tf::Quaternion(v / angle, angle));
+}
+
+void GimbalrotorNavigator::bodyRotDeltaQuatCallback(const geometry_msgs::QuaternionStampedConstPtr& msg)
+{
+  tf::Quaternion delta_q;
+  tf::quaternionMsgToTF(msg->quaternion, delta_q);
+  if (delta_q.length2() < 1e-6)
+  {
+    ROS_WARN("[body_rot_delta_quat] invalid quaternion, ignore");
+    return;
+  }
+  applyBodyRotDelta(delta_q.normalized());
+}
+
+void GimbalrotorNavigator::applyBodyRotDelta(const tf::Quaternion& delta_q)
+{
+  if (getNaviState() != HOVER_STATE)
+  {
+    ROS_WARN("[body_rot_delta] only accepted in HOVER state, ignore");
+    return;
+  }
+
+  // current target orientation of baselink in world: R_world_cog(target) * R_desire(final)
+  tf::Vector3 target_rpy = getTargetRPY();
+  tf::Quaternion q_cog;
+  q_cog.setRPY(target_rpy.x(), target_rpy.y(), target_rpy.z());
+  tf::Quaternion q_target = q_cog * final_target_baselink_rot_;
+
+  // apply the relative rotation in the body frame (right multiplication)
+  tf::Quaternion q_new = (q_target * delta_q).normalized();
+
+  // decompose (ZYX): yaw -> CoG target yaw, roll/pitch -> desire coordinate
+  double r, p, y;
+  tf::Matrix3x3(q_new).getRPY(r, p, y);
+  if (fabs(r) > body_rot_roll_limit_ || fabs(p) > body_rot_pitch_limit_)
+  {
+    ROS_WARN("[body_rot_delta] target roll/pitch (%.3f, %.3f) exceeds the limit (%.3f, %.3f), ignore", r, p,
+             body_rot_roll_limit_, body_rot_pitch_limit_);
+    return;
+  }
+
+  setTargetRoll(0);
+  setTargetPitch(0);
+  setTargetYaw(angles::normalize_angle(y));
+  target_omega_.setValue(0, 0, 0);
+  final_target_baselink_rot_.setRPY(r, p, 0);
+
+  ROS_INFO("[body_rot_delta] new target: roll %.3f, pitch %.3f, yaw %.3f", r, p, y);
 }
 
 void GimbalrotorNavigator::naviCallback(const aerial_robot_msgs::FlightNavConstPtr& msg)
@@ -210,6 +273,10 @@ void GimbalrotorNavigator::rosParamInit()
                    0.02);  // the threshold to change the baselink rotation
   getParam<double>(navi_nh, "baselink_rot_pub_interval", baselink_rot_pub_interval_,
                    0.1);  // the rate to pub baselink rotation command
+  getParam<double>(navi_nh, "body_rot_roll_limit", body_rot_roll_limit_,
+                   0.5);  // limit of target roll for body_rot_delta command [rad]
+  getParam<double>(navi_nh, "body_rot_pitch_limit", body_rot_pitch_limit_,
+                   0.5);  // limit of target pitch for body_rot_delta command [rad]
 }
 
 /* plugin registration */

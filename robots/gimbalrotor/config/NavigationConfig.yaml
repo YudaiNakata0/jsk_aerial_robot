@@ -36,3 +36,6 @@ navigation:
   # desire tilt
   baselink_rot_pub_interval: 0.2
   baselink_rot_change_thresh: 0.04 # 0.2 hz -> 0.04; 0.01 hz-> 0.02
+  # body_rot_delta (relative rotation in body frame)
+  body_rot_roll_limit: 0.5
+  body_rot_pitch_limit: 0.5
