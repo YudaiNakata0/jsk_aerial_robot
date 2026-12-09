@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!-- free (not attached) payload bar for gazebo simulation.
+     bar.STL: cylinder, radius 0.02 m, length 0.1 m along +y, origin at one end face -->
+<robot name="bar" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="mass" default="0.1"/>
+  <xacro:arg name="mu" default="1.0"/>
+
+  <xacro:property name="m" value="$(arg mass)"/>
+  <xacro:property name="r" value="0.02"/>
+  <xacro:property name="l" value="0.1"/>
+
+  <link name="bar">
+    <inertial>
+      <origin xyz="0 ${l/2} 0" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia
+          ixx="${m*(3*r*r + l*l)/12}" ixy="0.0" ixz="0.0"
+          iyy="${m*r*r/2}" iyz="0.0"
+          izz="${m*(3*r*r + l*l)/12}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://gimbalrotor/urdf/beatle/mesh/bar.STL"/>
+      </geometry>
+    </visual>
+    <collision>
+      <!-- primitive cylinder (axis rotated from z to y) for stable contact -->
+      <origin xyz="0 ${l/2} 0" rpy="${pi/2} 0 0"/>
+      <geometry>
+        <cylinder radius="${r}" length="${l}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <gazebo reference="bar">
+    <mu1>$(arg mu)</mu1>
+    <mu2>$(arg mu)</mu2>
+    <kp>1e5</kp>
+    <kd>1.0</kd>
+    <minDepth>0.001</minDepth>
+    <maxVel>0.1</maxVel>
+    <material>Gazebo/Blue</material>
+  </gazebo>
+</robot>

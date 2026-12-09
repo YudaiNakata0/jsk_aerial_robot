@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- spawn a free bar (not a robot link) on top of beatle in gazebo.
+     usage (after bringup): roslaunch gimbalrotor spawn_bar.launch
+     default pose: bar lies along y, centered above base_link of robot spawned at (0, 0).
+     beatle collision box (0.518 x 0.518 x 0.241) is centered at base_link,
+     so its top surface is at z = 0.241 [m] when the robot is on the ground. -->
+<launch>
+  <arg name="model_name" default="bar"/>
+  <arg name="x" default="0.342"/>
+  <arg name="y" default="0.0"/>   <!-- bar origin is at its end face; -0.05 centers it -->
+  <arg name="z" default="0.32"/>    <!-- 0.241 (box top) + 0.02 (radius) + margin -->
+  <arg name="roll" default="0.0"/>
+  <arg name="pitch" default="0.0"/>
+  <arg name="yaw" default="1.57"/>
+  <arg name="mass" default="0.1"/>
+  <arg name="mu" default="0.5"/>
+  <arg name="delay" default="0.0"/> <!-- [s] wait for the robot to settle when included from bringup -->
+
+  <param name="$(arg model_name)_description"
+         command="$(find xacro)/xacro $(find gimbalrotor)/urdf/beatle/bar.urdf.xacro mass:=$(arg mass) mu:=$(arg mu)"/>
+
+  <node name="spawn_$(arg model_name)" pkg="gazebo_ros" type="spawn_model" respawn="false" output="screen"
+        launch-prefix="bash -c 'sleep $(arg delay); $0 $@'"
+        args="-urdf -param $(arg model_name)_description -model $(arg model_name)
+              -x $(arg x) -y $(arg y) -z $(arg z) -R $(arg roll) -P $(arg pitch) -Y $(arg yaw)"/>
+</launch>

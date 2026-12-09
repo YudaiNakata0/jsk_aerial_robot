@@ -71,7 +71,7 @@
       <visual>
         <origin xyz="0 0 0.0" rpy="0 0 0"/>
         <geometry>
-          <mesh filename="package://gimbalrotor/urdf/beatle/mesh/base_link_pen_roller_camera.STL"/>
+          <mesh filename="package://gimbalrotor/urdf/beatle/mesh/base_link.STL"/>
         </geometry>
       </visual>
       <collision>
@@ -102,7 +102,7 @@
     </joint>
 
     ## end effector
-    <link name="end_effector">
+    <!-- <link name="end_effector">
       <inertial>
 	<origin xyz="0 0 0" rpy="0 0 0"/>
         <mass value="0.00001"/>
@@ -123,6 +123,37 @@
       <parent link="base_link"/>
       <origin rpy="0 0 0" xyz="0.337 0 0.195"/>
       <axis xyz="0 0 1"/>
+    </joint> -->
+
+    ## end effector (hand)
+    <link name="end_effector">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.00001"/>
+        <inertia
+            ixx="0.000001" ixy="0.0" ixz="0.0"
+            iyy="0.000001" iyz="0.0"
+            izz="0.000001"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://gimbalrotor/urdf/beatle/mesh/hand.STL"/>
+        </geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://gimbalrotor/urdf/beatle/mesh/hand.STL"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="base_end_effector_joint" type="fixed">
+      <child link="end_effector"/>
+      <parent link="base_link"/>
+      <origin rpy="1.57 0 -1.57" xyz="0.236 0.033 0.178"/>
+      <axis xyz="0 0 1"/>
     </joint>
 
     ## collision roller
@@ -130,10 +161,11 @@
     <!-- <xacro:dummy_collision_link name="col_roller_up_right" parent="base_link" s_xyz="0.084 0.01 0.01" o_xyz="-0.042 0 0" rpy="0 0 0" j_xyz="0.332 0.06 0.239" j_rpy="0 0 0"/> -->
     <!-- <xacro:dummy_collision_link name="col_roller_bottom_left" parent="base_link" s_xyz="0.084 0.01 0.01" o_xyz="-0.042 0 0" rpy="0 0 0" j_xyz="0.332 -0.06 0.003" j_rpy="0 0 0"/> -->
     <!-- <xacro:dummy_collision_link name="col_roller_bottom_right" parent="base_link" s_xyz="0.084 0.01 0.01" o_xyz="-0.042 0 0" rpy="0 0 0" j_xyz="0.332 0.06 0.003" j_rpy="0 0 0"/> -->
-    <xacro:dummy_collision_link name="col_roller_up_left" parent="base_link" r="0.005" o_xyz="0 0 0" rpy="0 0 0" j_xyz="0.332 -0.06 0.239" j_rpy="0 0 0"/>
+
+    <!-- <xacro:dummy_collision_link name="col_roller_up_left" parent="base_link" r="0.005" o_xyz="0 0 0" rpy="0 0 0" j_xyz="0.332 -0.06 0.239" j_rpy="0 0 0"/>
     <xacro:dummy_collision_link name="col_roller_up_right" parent="base_link" r="0.005" o_xyz="0 0 0" rpy="0 0 0" j_xyz="0.332 0.06 0.239" j_rpy="0 0 0"/>
     <xacro:dummy_collision_link name="col_roller_bottom_left" parent="base_link" r="0.005" o_xyz="0 0 0" rpy="0 0 0" j_xyz="0.332 -0.06 0.003" j_rpy="0 0 0"/>
-    <xacro:dummy_collision_link name="col_roller_bottom_right" parent="base_link" r="0.005" o_xyz="0 0 0" rpy="0 0 0" j_xyz="0.332 0.06 0.003" j_rpy="0 0 0"/>
+    <xacro:dummy_collision_link name="col_roller_bottom_right" parent="base_link" r="0.005" o_xyz="0 0 0" rpy="0 0 0" j_xyz="0.332 0.06 0.003" j_rpy="0 0 0"/> -->
     
     ## camera
     <link name="aerial_robot_camera_frame">
@@ -156,7 +188,7 @@
     <joint name="aerial_robot_camera_joint" type="fixed">
       <parent link="base_link"/>
       <child link="aerial_robot_camera_frame"/>
-      <origin xyz="0.259 0 0.159" rpy="0 ${-pi/9} 0"/>
+      <origin xyz="0.259 0 0.159" rpy="0 0 0"/>
     </joint>
 
     ## camera optical frame

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!-- beatle simulation with a free bar placed on top of the robot -->
+<launch>
+  <arg name="headless" default="false"/>
+  <arg name="worldname" default="wall_hole"/>
+  <arg name="bar_mass" default="0.05"/>
+  <arg name="bar_mu" default="0.5"/>
+  <arg name="bar_delay" default="5.0"/>
+
+  <include file="$(find gimbalrotor)/launch/wall_bringup.launch">
+    <arg name="airframe" value="beatle"/>
+    <arg name="real_machine" value="false"/>
+    <arg name="simulation" value="true"/>
+    <arg name="headless" value="$(arg headless)"/>
+    <arg name="worldname" value="$(arg worldname)"/>
+  </include>
+
+  <include file="$(find gimbalrotor)/launch/spawn_bar.launch">
+    <arg name="mass" value="$(arg bar_mass)"/>
+    <arg name="mu" value="$(arg bar_mu)"/>
+    <arg name="delay" value="$(arg bar_delay)"/>
+  </include>
+</launch>
